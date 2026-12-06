@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Pengumpulan Data Ijazah Terakhir &amp; SKP Tahunan 2025</title>
+    <!-- Memuat Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Memuat Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat SheetJS (XLSX) untuk membaca & mengekspor file Excel secara langsung -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        /* Konfigurasi Tailwind untuk menggunakan font Inter sebagai default */
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-rose-50/70 via-[#FDFBFA] to-sky-50/70 text-slate-700 font-sans antialiased min-h-screen flex flex-col overflow-x-hidden selection:bg-rose-200/70 selection:text-rose-900">
+
+    <!-- Notifikasi Toast (Pengganti alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+    <!-- Modal Konfirmasi Kustom (Pengganti confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div class="bg-white/95 rounded-3xl shadow-2xl max-w-md w-full p-6 border border-rose-100 transform transition-all">
+            <div class="flex items-start gap-4">
+                <div id="confirm-icon-wrap" class="flex-shrink-0 w-10 h-10 rounded-full bg-rose-100 text-rose-500 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <h3 id="confirm-title" class="text-lg font-semibold text-slate-800">Konfirmasi Tindakan</h3>
+                    <p id="confirm-message" class="mt-1 text-sm text-slate-600">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+                </div>
+            </div>
+            <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                <button type="button" id="confirm-cancel-btn" class="w-full sm:w-auto px-4 py-2.5 rounded-2xl border border-violet-200 text-slate-600 font-medium text-sm hover:bg-violet-50/60 transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" id="confirm-ok-btn" class="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-rose-400 text-white font-medium text-sm hover:bg-rose-500 transition shadow-sm cursor-pointer">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Input File Tersembunyi untuk Impor Daftar Pegawai Excel (Khusus Admin) -->
+    <input type="file" id="excel-employee-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(this)">
+
+    <!-- Header Utama Portal (Nuansa Soft Pastel) -->
+    <header class="bg-gradient-to-r from-rose-100/90 via-violet-100/90 to-sky-100/90 border-b border-violet-200/60 text-slate-800 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-white/80 backdrop-blur-md border border-white flex items-center justify-center flex-shrink-0 shadow-sm text-violet-500">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-white/75 text-violet-700 border border-violet-200/70 mb-1.5 shadow-2xs">
+                        Tahun Pelajaran 2026 / 2027 • Kepegawaian
+                    </span>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-800">
+                        Portal Pengumpulan Ijazah Terakhir &amp; SKP 2025
+                    </h1>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigasi Tab Portal -->
+    <nav class="bg-white/85 backdrop-blur-md border-b border-violet-100 sticky top-0 z-30 shadow-2xs">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between gap-2 py-2.5">
+                <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto" role="tablist">
+                    <button type="button" id="tab-btn-form" onclick="switchTab('form')" class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                        Formulir Pengumpulan
+                    </button>
+                    <button type="button" id="tab-btn-rekap" onclick="switchTab('rekap')" class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                        Admin &amp; Rekap Data
+                        <span id="badge-count" class="ml-0.5 px-2 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-bold">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Konten Utama Portal -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ======================================================= -->
+        <!-- TAB 1: FORMULIR PENGUMPULAN DATA (KHUSUS PEGAWAI)       -->
+        <!-- ======================================================= -->
+        <section id="panel-form" class="tab-panel space-y-6">
+            <div class="bg-white/95 rounded-3xl shadow-sm border border-violet-100/90 overflow-hidden">
+                <!-- Garis Aksen Soft Pastel Atas -->
+                <div class="bg-gradient-to-r from-rose-200 via-violet-200 to-sky-200 h-2.5 w-full"></div>
+
+                <div class="p-5 sm:p-8">
+                    <div class="mb-6 pb-5 border-b border-violet-100/70">
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-800">Formulir Pengumpulan Data Pegawai</h2>
+                        <p class="text-sm text-slate-600 mt-1">
+                            Pilih nama Anda pada daftar pegawai, lengkapi rincian <strong>Ijazah Terakhir</strong>, lalu unggah berkas <strong>Ijazah Terakhir</strong> dan <strong>SKP Tahunan 2025</strong>.
+                        </p>
+                    </div>
+
+                    <form id="data-form" class="space-y-7" novalidate>
+
+                        <!-- =============================================== -->
+                        <!-- BAGIAN 1: IDENTITAS PEGAWAI (PILIH DARI DAFTAR) -->
+                        <!-- =============================================== -->
+                        <div class="space-y-4">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-rose-600 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xs">1</span>
+                                Identitas Pegawai
+                            </h3>
+
+                            <!-- Combobox Pencarian & Pemilihan Nama Pegawai -->
+                            <div class="relative" id="employee-combobox-wrapper">
+                                <label for="employee-search-input" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    Pilih Nama Pegawai <span class="text-rose-400">*</span>
+                                </label>
+                                <div class="relative">
+                                    <svg class="w-5 h-5 text-violet-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                    </svg>
+                                    <input
+                                        type="text"
+                                        id="employee-search-input"
+                                        autocomplete="off"
+                                        placeholder="Ketik atau klik untuk memilih nama pegawai..."
+                                        onfocus="openEmployeeDropdown()"
+                                        oninput="filterEmployeeDropdown()"
+                                        class="w-full pl-11 pr-10 py-3 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-violet-300 focus:border-violet-400 text-sm bg-white outline-none transition"
+                                    >
+                                    <button type="button" id="btn-toggle-dropdown" onclick="toggleEmployeeDropdown()" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-violet-400 hover:text-violet-600 rounded-xl cursor-pointer" aria-label="Buka daftar pegawai">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <!-- Daftar Pilihan Pegawai -->
+                                <div id="employee-dropdown-list" class="hidden absolute z-40 mt-1.5 w-full bg-white rounded-2xl shadow-xl border border-violet-100 max-h-64 overflow-y-auto divide-y divide-violet-50">
+                                    <!-- Diisi secara dinamis oleh JavaScript -->
+                                </div>
+                            </div>
+
+                            <!-- Kartu Identitas Otomatis (Muncul setelah nama pegawai dipilih) -->
+                            <div id="selected-employee-card" class="hidden bg-gradient-to-br from-rose-50/60 via-violet-50/50 to-sky-50/60 border border-violet-200/70 rounded-2xl p-4 sm:p-5 space-y-3">
+                                <div class="flex items-start justify-between gap-3 pb-3 border-b border-violet-200/60">
+                                    <div>
+                                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-100/90 px-2.5 py-0.5 rounded-full mb-1">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                            Identitas Terpilih
+                                        </span>
+                                        <h4 id="card-emp-nama" class="text-base sm:text-lg font-bold text-slate-800"></h4>
+                                    </div>
+                                    <button type="button" onclick="clearSelectedEmployee()" class="text-xs font-semibold text-violet-600 hover:text-violet-800 bg-white border border-violet-200 px-3 py-1.5 rounded-xl hover:bg-violet-50 transition cursor-pointer">
+                                        Ganti Pegawai
+                                    </button>
+                                </div>
+                                <!-- Grid Dinamis Data Identitas dari File Excel -->
+                                <div id="card-emp-details" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+                                    <!-- Diisi otomatis sesuai kolom yang tersedia di file Excel -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-violet-100/80">
+
+                        <!-- =============================================== -->
+                        <!-- BAGIAN 2: DATA IJAZAH TERAKHIR                  -->
+                        <!-- =============================================== -->
+                        <div class="space-y-4">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-violet-600 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center text-xs">2</span>
+                                Data Ijazah Terakhir
+                            </h3>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- 1. Jenjang -->
+                                <div>
+                                    <label for="f-jenjang" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                        Jenjang <span class="text-rose-400">*</span>
+                                    </label>
+                                    <select id="f-jenjang" required class="w-full px-3.5 py-2.5 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-violet-300 focus:border-violet-400 text-sm bg-white outline-none transition">
+                                        <option value="">-- Pilih Jenjang Pendidikan --</option>
+                                        <option value="SD / Sederajat">SD / Sederajat</option>
+                                        <option value="SMP / MTs / Sederajat">SMP / MTs / Sederajat</option>
+                                        <option value="SMA / SMK / MA / Sederajat">SMA / SMK / MA / Sederajat</option>
+                                        <option value="Diploma I (D1)">Diploma I (D1)</option>
+                                        <option value="Diploma II (D2)">Diploma II (D2)</option>
+                                        <option value="Diploma III (D3)">Diploma III (D3)</option>
+                                        <option value="Diploma IV (D4) / Sarjana (S1)">Diploma IV (D4) / Sarjana (S1)</option>
+                                        <option value="Magister (S2)">Magister (S2)</option>
+                                        <option value="Doktor (S3)">Doktor (S3)</option>
+                                    </select>
+                                </div>
+
+                                <!-- 2. Nama Sekolah / Perguruan Tinggi -->
+                                <div>
+                                    <label for="f-institusi" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                        Nama Sekolah / Perguruan Tinggi <span class="text-rose-400">*</span>
+                                    </label>
+                                    <input type="text" id="f-institusi" required placeholder="Contoh: Universitas Pendidikan Indonesia" class="w-full px-3.5 py-2.5 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-violet-300 focus:border-violet-400 text-sm outline-none transition">
+                                </div>
+
+                                <!-- 3. Jurusan / Program Studi -->
+                                <div class="md:col-span-2">
+                                    <label for="f-jurusan" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                        Jurusan / Program Studi <span class="text-rose-400">*</span>
+                                    </label>
+                                    <input type="text" id="f-jurusan" required placeholder="Contoh: Pendidikan Matematika / IPA / Administrasi Perkantoran" class="w-full px-3.5 py-2.5 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-violet-300 focus:border-violet-400 text-sm outline-none transition">
+                                </div>
+
+                                <!-- 4. Tanggal Ijazah -->
+                                <div>
+                                    <label for="f-tanggal-ijazah" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                        Tanggal Ijazah <span class="text-rose-400">*</span>
+                                    </label>
+                                    <input type="date" id="f-tanggal-ijazah" required class="w-full px-3.5 py-2.5 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-violet-300 focus:border-violet-400 text-sm bg-white outline-none transition">
+                                </div>
+
+                                <!-- 5. Nomor Ijazah -->
+                                <div>
+                                    <label for="f-nomor-ijazah" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                        Nomor Ijazah <span class="text-rose-400">*</span>
+                                    </label>
+                                    <input type="text" id="f-nomor-ijazah" required placeholder="Contoh: 12345/UN40/S1/2018 atau DN-02 Ma 0123456" class="w-full px-3.5 py-2.5 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-violet-300 focus:border-violet-400 text-sm outline-none transition">
+                                </div>
+                            </div>
+
+                            <!-- Upload Scan Ijazah Terakhir -->
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    Upload Scan Ijazah Terakhir (PDF / JPG / PNG) <span class="text-rose-400">*</span>
+                                </label>
+                                <label for="f-file-ijazah" class="flex flex-col items-center justify-center w-full p-5 border-2 border-dashed border-violet-200 rounded-2xl cursor-pointer bg-violet-50/30 hover:bg-rose-50/40 hover:border-rose-300 transition">
+                                    <svg class="w-8 h-8 text-violet-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                    </svg>
+                                    <span id="label-file-ijazah" class="text-sm font-medium text-slate-700 text-center">Ketuk untuk memilih file Scan Ijazah Terakhir</span>
+                                    <span class="text-xs text-slate-500 mt-1">Format: PDF, JPG, PNG • Pastikan tulisan &amp; nomor ijazah terbaca jelas</span>
+                                    <input id="f-file-ijazah" type="file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="handleFileSelect(this, 'label-file-ijazah', 'Ketuk untuk memilih file Scan Ijazah Terakhir')">
+                                </label>
+                            </div>
+                        </div>
+
+                        <hr class="border-violet-100/80">
+
+                        <!-- =============================================== -->
+                        <!-- BAGIAN 3: DATA SKP TAHUNAN (2025)               -->
+                        <!-- =============================================== -->
+                        <div class="space-y-4">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-sky-600 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-xs">3</span>
+                                Data SKP Tahunan (2025)
+                            </h3>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="f-predikat-skp" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                        Predikat Kinerja SKP 2025 <span class="text-rose-400">*</span>
+                                    </label>
+                                    <select id="f-predikat-skp" required class="w-full px-3.5 py-2.5 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-sky-300 focus:border-sky-400 text-sm bg-white outline-none transition">
+                                        <option value="">-- Pilih Predikat Kinerja --</option>
+                                        <option value="Sangat Baik">Sangat Baik</option>
+                                        <option value="Baik">Baik</option>
+                                        <option value="Butuh Perbaikan">Butuh Perbaikan</option>
+                                        <option value="Kurang">Kurang</option>
+                                        <option value="Sangat Kurang">Sangat Kurang</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="f-catatan" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                        Catatan Tambahan (Opsional)
+                                    </label>
+                                    <input type="text" id="f-catatan" placeholder="Contoh: SKP sudah disahkan pimpinan" class="w-full px-3.5 py-2.5 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-sky-300 focus:border-sky-400 text-sm outline-none transition">
+                                </div>
+                            </div>
+
+                            <!-- Upload Dokumen SKP Tahunan 2025 -->
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    Upload Dokumen SKP Tahunan 2025 (PDF / JPG / PNG) <span class="text-rose-400">*</span>
+                                </label>
+                                <label for="f-file-skp" class="flex flex-col items-center justify-center w-full p-5 border-2 border-dashed border-sky-200 rounded-2xl cursor-pointer bg-sky-50/30 hover:bg-violet-50/40 hover:border-violet-300 transition">
+                                    <svg class="w-8 h-8 text-sky-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                    </svg>
+                                    <span id="label-file-skp" class="text-sm font-medium text-slate-700 text-center">Ketuk untuk memilih file SKP Tahunan 2025</span>
+                                    <span class="text-xs text-slate-500 mt-1">Format: PDF lengkap dengan tanda tangan (atau JPG/PNG)</span>
+                                    <input id="f-file-skp" type="file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="handleFileSelect(this, 'label-file-skp', 'Ketuk untuk memilih file SKP Tahunan 2025')">
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Aksi Formulir -->
+                        <div class="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-violet-100/80">
+                            <button type="button" onclick="resetForm()" class="w-full sm:w-auto px-5 py-3 rounded-2xl border border-violet-200 text-slate-600 font-semibold text-sm hover:bg-violet-50/60 transition cursor-pointer">
+                                Bersihkan Formulir
+                            </button>
+                            <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-violet-400 to-rose-400 hover:from-violet-500 hover:to-rose-500 text-white font-semibold text-sm shadow-md shadow-violet-200/60 transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                Kirim Data Pengumpulan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 2: PANEL ADMIN & REKAP DATA PENGUMPULAN             -->
+        <!-- ======================================================= -->
+        <section id="panel-rekap" class="tab-panel hidden space-y-6">
+
+            <!-- Panel Khusus Admin: Unggah File Excel Daftar Pegawai -->
+            <div class="bg-gradient-to-r from-violet-50/90 via-white to-rose-50/90 rounded-3xl p-5 sm:p-6 border border-violet-200/70 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-base font-bold text-slate-800">Master Daftar Pegawai (Admin)</h2>
+                                <span id="admin-excel-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100/90 text-amber-800 border border-amber-200/70">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    <span id="admin-excel-status-text">Belum dimuat</span>
+                                </span>
+                            </div>
+                            <p id="admin-excel-filename" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                                Masukkan file Excel <span class="font-medium text-slate-700">DAFTAR NAMA PEGAWAI TAHUN PELAJARAN 2026_ 2027.xlsx</span> agar nama &amp; identitas pegawai muncul otomatis di formulir pengisian.
+                            </p>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="triggerExcelImport()" id="btn-admin-excel" class="flex-shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-violet-400 hover:bg-violet-500 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        <span id="admin-excel-label">Masukkan File Excel Pegawai</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kartu Statistik Ringkas (Soft Pastel) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-violet-50/70 rounded-3xl p-5 border border-violet-200/60 shadow-2xs flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-violet-700/80 uppercase tracking-wider">Total Pegawai</p>
+                        <p id="stat-total-emp" class="text-2xl font-bold text-slate-800">0</p>
+                    </div>
+                </div>
+                <div class="bg-emerald-50/70 rounded-3xl p-5 border border-emerald-200/60 shadow-2xs flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-emerald-700/80 uppercase tracking-wider">Sudah Mengumpulkan</p>
+                        <p id="stat-submitted" class="text-2xl font-bold text-slate-800">0</p>
+                    </div>
+                </div>
+                <div class="bg-amber-50/70 rounded-3xl p-5 border border-amber-200/60 shadow-2xs flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-amber-700/80 uppercase tracking-wider">Belum Mengumpulkan</p>
+                        <p id="stat-pending" class="text-2xl font-bold text-slate-800">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Kontrol, Filter & Tabel Rekap -->
+            <div class="bg-white/95 rounded-3xl shadow-sm border border-violet-100/90 p-5 space-y-4">
+                <!-- Sub-tab Filter Rekap -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-violet-100/70">
+                    <div class="inline-flex rounded-2xl bg-violet-50/80 border border-violet-100 p-1 w-full sm:w-auto">
+                        <button type="button" id="filter-btn-submitted" onclick="setRekapMode('submitted')" class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-white text-violet-700 shadow-sm">
+                            Sudah Mengumpulkan
+                        </button>
+                        <button type="button" id="filter-btn-pending" onclick="setRekapMode('pending')" class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-violet-700">
+                            Belum Mengumpulkan
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btn-refresh-rekap" onclick="loadRekapFromServer()" class="hidden px-3.5 py-2.5 rounded-2xl bg-violet-100 hover:bg-violet-200 text-violet-700 text-sm font-semibold transition cursor-pointer">
+                            Muat Ulang
+                        </button>
+                        <button type="button" onclick="exportToExcel()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-500 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            Ekspor Excel (.xlsx)
+                        </button>
+                        <button type="button" onclick="confirmClearAll()" class="px-3.5 py-2.5 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-sm font-semibold transition cursor-pointer">
+                            Hapus Rekap
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kotak Pencarian Rekap -->
+                <div class="relative">
+                    <svg class="w-4 h-4 text-violet-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="search-input" oninput="renderRekap()" placeholder="Cari nama pegawai, NIP, nomor ijazah, atau sekolah/perguruan tinggi..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-violet-300 focus:border-violet-400 text-sm outline-none transition">
+                </div>
+
+                <!-- Tabel Data Sudah Mengumpulkan -->
+                <div id="table-wrap-submitted" class="overflow-x-auto rounded-2xl border border-violet-100">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-violet-50/60 border-b border-violet-100 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                                <th class="py-3.5 px-4">Pegawai &amp; Identitas</th>
+                                <th class="py-3.5 px-4">Rincian Ijazah Terakhir</th>
+                                <th class="py-3.5 px-4">Tgl &amp; Nomor Ijazah</th>
+                                <th class="py-3.5 px-4">SKP Tahunan 2025</th>
+                                <th class="py-3.5 px-4 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rekap-tbody" class="divide-y divide-violet-50 text-sm">
+                            <!-- Diisi secara dinamis oleh JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Tabel Data Belum Mengumpulkan -->
+                <div id="table-wrap-pending" class="hidden overflow-x-auto rounded-2xl border border-violet-100">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-violet-50/60 border-b border-violet-100 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                                <th class="py-3.5 px-4 w-12">No</th>
+                                <th class="py-3.5 px-4">Nama Pegawai</th>
+                                <th class="py-3.5 px-4">Identitas Utama</th>
+                                <th class="py-3.5 px-4 text-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pending-tbody" class="divide-y divide-violet-50 text-sm">
+                            <!-- Diisi secara dinamis oleh JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Portal -->
+    <footer class="bg-white/80 border-t border-violet-100 mt-auto">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>Portal Pengumpulan Data Ijazah Terakhir &amp; SKP Tahunan 2025</p>
+            <p>Tahun Pelajaran 2026 / 2027</p>
+        </div>
+    </footer>
+
+    <!-- Logika Aplikasi JavaScript -->
+    <script>
+        /* =============================================================
+         * KONFIGURASI GOOGLE APPS SCRIPT & GOOGLE DRIVE
+         * ============================================================= */
+        // Tempel URL Web App Apps Script (berakhiran /exec) di antara tanda kutip.
+        // Jika dikosongkan, portal berjalan di "mode lokal" (data hanya di memori browser).
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxX26fmKieculbQlg8ybn4SgEwaVh77O69QP0Fr5ckLA-6saih5I-585OFNkPOViMr2/exec';
+        // Batas ukuran tiap file unggahan (MB). Harus sama dengan MAX_FILE_BYTES di Code.gs
+        const MAX_UPLOAD_MB = 5;
+
+        const SERVER_MODE = APPS_SCRIPT_URL.trim() !== '';
+        let adminPin = '';            // PIN admin (hanya disimpan di memori selama tab terbuka)
+        let isAdminLoaded = false;    // Sudah berhasil memuat rekap dari server?
+        let submittedIds = new Set(); // ID pegawai yang sudah mengumpulkan (dari server)
+        let isSubmitting = false;     // Mencegah klik ganda saat mengunggah
+
+        /**
+         * Memanggil Apps Script. Semua aksi memakai POST text/plain agar tidak memicu preflight CORS.
+         * @param {string} action
+         * @param {Object} payload
+         * @param {boolean} needsAdmin - true = minta PIN admin
+         */
+        async function apiCall(action, payload = {}, needsAdmin = false) {
+            if (needsAdmin && !adminPin) {
+                const pin = window.prompt('Masukkan PIN admin:');
+                if (!pin) {
+                    const cancelled = new Error('Dibatalkan.');
+                    cancelled.name = 'ApiError';
+                    cancelled.code = 'CANCELLED';
+                    throw cancelled;
+                }
+                adminPin = pin.trim();
+            }
+            const body = Object.assign({ action }, payload, needsAdmin ? { pin: adminPin } : {});
+            let data;
+            try {
+                const res = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(body)
+                });
+                data = await res.json();
+            } catch (netErr) {
+                const e = new Error('Tidak dapat terhubung ke server. Periksa koneksi internet / URL Apps Script.');
+                e.name = 'ApiError';
+                throw e;
+            }
+            if (!data || !data.ok) {
+                const e = new Error((data && data.error) || 'Server menolak permintaan.');
+                e.name = 'ApiError';
+                e.code = data && data.code;
+                if (e.code === 'UNAUTHORIZED') adminPin = '';
+                throw e;
+            }
+            return data;
+        }
+
+        /** Membaca file menjadi string base64 (tanpa awalan data:...) */
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+                reader.onerror = () => reject(new Error('Gagal membaca file: ' + file.name));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        /** ID pegawai yang stabil (berdasarkan nama + NIP) agar tidak bergeser saat Excel diganti */
+        function makeEmployeeId(nama, nip) {
+            const str = (nama + '|' + nip).toLowerCase();
+            let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+            for (let i = 0, ch; i < str.length; i++) {
+                ch = str.charCodeAt(i);
+                h1 = Math.imul(h1 ^ ch, 2654435761);
+                h2 = Math.imul(h2 ^ ch, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return 'emp-' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+        }
+
+        /** Hanya izinkan tautan Google Drive/Docs pada tombol file di rekap */
+        function safeDriveUrl(url) {
+            return /^https:\/\/(drive|docs)\.google\.com\//.test(url || '') ? url : '';
+        }
+
+        /** Lencana nama file di tabel rekap (jadi tautan ke Drive bila tersedia) */
+        function renderFileBadge(url, name, tone) {
+            const tones = {
+                emerald: { box: 'text-emerald-700 bg-emerald-50 border-emerald-200/60', mt: 'mt-1.5', icon: 'M5 13l4 4L19 7' },
+                sky: { box: 'text-sky-700 bg-sky-50 border-sky-200/60', mt: 'mt-1', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' }
+            };
+            const t = tones[tone];
+            const href = safeDriveUrl(url);
+            const cls = `${t.mt} inline-flex items-center gap-1 text-xs ${t.box} px-2.5 py-0.5 rounded-xl border max-w-[200px] truncate`;
+            const inner = `<svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${t.icon}"></path></svg><span class="truncate">${escapeHtml(name)}</span>`;
+            if (href) {
+                return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="${cls} hover:underline" title="Buka di Google Drive: ${escapeHtml(name)}">${inner}</a>`;
+            }
+            return `<div class="${cls}" title="${escapeHtml(name)}">${inner}</div>`;
+        }
+
+        /* =============================================================
+         * STATE APLIKASI (IN-MEMORY)
+         * ============================================================= */
+        // Daftar pegawai hasil impor dari file Excel (dikelola di tab Admin)
+        let employees = [];
+        // Nama file Excel pegawai yang terakhir dimuat oleh Admin
+        let loadedExcelFilename = '';
+        // Pegawai yang sedang dipilih pada formulir
+        let selectedEmployee = null;
+        // Daftar hasil pengumpulan data pegawai
+        let submissions = [];
+        // Mode tampilan tabel rekap ('submitted' | 'pending')
+        let rekapMode = 'submitted';
+        // Status keterbukaan dropdown pencarian pegawai
+        let isDropdownOpen = false;
+        // Callback modal konfirmasi
+        let confirmCallback = null;
+
+        /**
+         * Inisialisasi portal saat halaman selesai dimuat
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                switchTab('form');
+                setupModalEvents();
+                setupFormSubmit();
+                setupOutsideClickDropdown();
+                updateEmployeeUIState();
+                renderRekap();
+
+                if (SERVER_MODE) {
+                    document.getElementById('btn-refresh-rekap').classList.remove('hidden');
+                    loadEmployeesFromServer();
+                } else {
+                    console.warn('APPS_SCRIPT_URL kosong: portal berjalan di mode lokal (data tidak tersimpan).');
+                    showToast('Mode lokal: URL Apps Script belum diisi, data tidak tersimpan permanen.', 'info');
+                }
+            } catch (err) {
+                console.error('Gagal menginisialisasi portal:', err);
+                showToast('Terjadi kesalahan saat memuat portal.', 'error');
+            }
+        });
+
+        /* =============================================================
+         * SINKRONISASI DENGAN SERVER (APPS SCRIPT + DRIVE)
+         * ============================================================= */
+        /** Memuat daftar pegawai (publik) dari server */
+        async function loadEmployeesFromServer() {
+            try {
+                const data = await apiCall('getEmployees');
+                employees = data.employees || [];
+                loadedExcelFilename = data.excelFilename || '';
+                submittedIds = new Set(data.submittedIds || []);
+                updateEmployeeUIState();
+                renderEmployeeDropdownList('');
+                renderRekap();
+            } catch (err) {
+                showToast('Gagal memuat daftar pegawai: ' + err.message, 'error');
+            }
+        }
+
+        /** Memuat seluruh rekap (khusus admin, butuh PIN) dari server */
+        async function loadRekapFromServer() {
+            try {
+                const data = await apiCall('list', {}, true);
+                submissions = data.submissions || [];
+                submittedIds = new Set(submissions.map(s => s.employeeId));
+                isAdminLoaded = true;
+                renderRekap();
+            } catch (err) {
+                isAdminLoaded = false;
+                if (err.code !== 'CANCELLED') showToast(err.message, 'error');
+                switchTab('form');
+            }
+        }
+
+        /* =============================================================
+         * NAVIGASI TAB UTAMA
+         * ============================================================= */
+        /**
+         * Berpindah antara tab Formulir Pengumpulan dan Admin & Rekap Data
+         * @param {string} tabName - 'form' | 'rekap'
+         */
+        function switchTab(tabName) {
+            const panels = document.querySelectorAll('.tab-panel');
+            const buttons = document.querySelectorAll('.tab-btn');
+            const badge = document.getElementById('badge-count');
+
+            panels.forEach(panel => panel.classList.add('hidden'));
+            buttons.forEach(btn => {
+                btn.classList.remove('bg-gradient-to-r', 'from-violet-400', 'to-rose-400', 'text-white', 'shadow-sm');
+                btn.classList.add('text-slate-600', 'hover:bg-violet-50', 'hover:text-violet-700');
+            });
+
+            const activePanel = document.getElementById('panel-' + tabName);
+            const activeBtn = document.getElementById('tab-btn-' + tabName);
+
+            if (activePanel) activePanel.classList.remove('hidden');
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-600', 'hover:bg-violet-50', 'hover:text-violet-700');
+                activeBtn.classList.add('bg-gradient-to-r', 'from-violet-400', 'to-rose-400', 'text-white', 'shadow-sm');
+            }
+
+            // Sesuaikan warna lencana jumlah data agar tetap kontras
+            if (badge) {
+                if (tabName === 'rekap') {
+                    badge.className = 'ml-0.5 px-2 py-0.5 text-xs rounded-full bg-white/90 text-rose-600 font-bold';
+                } else {
+                    badge.className = 'ml-0.5 px-2 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-bold';
+                }
+            }
+
+            if (tabName === 'rekap') {
+                if (SERVER_MODE && !isAdminLoaded) {
+                    loadRekapFromServer();
+                } else {
+                    renderRekap();
+                }
+            }
+        }
+
+        /* =============================================================
+         * IMPOR & PEMBACAAN OTOMATIS FILE EXCEL PEGAWAI (.XLSX / .CSV)
+         * ============================================================= */
+        /**
+         * Membuka dialog pemilih file Excel
+         */
+        function triggerExcelImport() {
+            const input = document.getElementById('excel-employee-input');
+            input.value = '';
+            input.click();
+        }
+
+        /**
+         * Membaca file Excel daftar pegawai dan mengekstrak seluruh identitasnya
+         * @param {HTMLInputElement} input
+         */
+        function handleExcelImport(input) {
+            if (!input.files || !input.files.length) return;
+            const file = input.files[0];
+
+            if (typeof XLSX === 'undefined') {
+                showToast('Pustaka pembaca Excel belum termuat. Periksa koneksi internet Anda.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const parsedList = extractEmployeesFromWorkbook(workbook);
+
+                    if (parsedList.length === 0) {
+                        showToast('Tidak ditemukan baris nama pegawai di file Excel tersebut. Pastikan terdapat kolom "Nama".', 'error');
+                        return;
+                    }
+
+                    if (SERVER_MODE) {
+                        showToast('Menyimpan daftar pegawai ke Google Sheet...', 'info');
+                        await apiCall('saveEmployees', { employees: parsedList, excelFilename: file.name }, true);
+                    }
+
+                    employees = parsedList;
+                    loadedExcelFilename = file.name;
+                    selectedEmployee = null;
+                    document.getElementById('employee-search-input').value = '';
+                    document.getElementById('selected-employee-card').classList.add('hidden');
+
+                    updateEmployeeUIState();
+                    renderEmployeeDropdownList('');
+                    renderRekap();
+
+                    showToast(`Berhasil memuat ${employees.length} data pegawai dari "${file.name}".`, 'success');
+                } catch (err) {
+                    if (err && err.name === 'ApiError') {
+                        if (err.code !== 'CANCELLED') showToast(err.message, 'error');
+                        return;
+                    }
+                    console.error('Gagal membaca file Excel:', err);
+                    showToast('Format file Excel tidak dapat dibaca. Pastikan file berformat .xlsx, .xls, atau .csv.', 'error');
+                }
+            };
+            reader.onerror = () => {
+                showToast('Gagal membaca file dari perangkat Anda.', 'error');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        /**
+         * Mengekstrak data pegawai dari seluruh sheet di dalam Workbook Excel
+         * secara cerdas (mendeteksi baris header secara otomatis meskipun ada kop judul di atas).
+         * @param {Object} workbook - Objek SheetJS Workbook
+         * @returns {Array<Object>} Daftar objek pegawai
+         */
+        function extractEmployeesFromWorkbook(workbook) {
+            const results = [];
+            const seenKeys = new Set();
+
+            workbook.SheetNames.forEach((sheetName) => {
+                const sheet = workbook.Sheets[sheetName];
+                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+                if (!rows || rows.length < 2) return;
+
+                // 1. Cari baris header terbaik dalam 20 baris pertama
+                let headerRowIdx = -1;
+                let nameColIdx = -1;
+
+                const scanLimit = Math.min(rows.length, 20);
+                for (let r = 0; r < scanLimit; r++) {
+                    const row = rows[r];
+                    if (!Array.isArray(row)) continue;
+
+                    const nonEmptyCells = row.filter(c => String(c || '').trim() !== '').length;
+                    if (nonEmptyCells < 2) continue;
+
+                    for (let c = 0; c < row.length; c++) {
+                        const cellText = String(row[c] || '').trim().toLowerCase();
+                        // Cocokkan header kolom Nama (hindari baris judul seperti "DAFTAR NAMA PEGAWAI")
+                        if (
+                            cellText.length > 0 &&
+                            cellText.length <= 35 &&
+                            /\bnama\b/.test(cellText) &&
+                            !/daftar\s+nama/.test(cellText) &&
+                            !/ibu|ayah|orang\s*tua|pasangan|sekolah|instansi|unit/.test(cellText)
+                        ) {
+                            headerRowIdx = r;
+                            nameColIdx = c;
+                            break;
+                        }
+                    }
+                    if (headerRowIdx !== -1) break;
+                }
+
+                // Jika tidak ketemu kata "Nama", coba cari kolom teks panjang pertama setelah baris header
+                if (headerRowIdx === -1) return;
+
+                // 2. Gabungkan header utama dengan sub-header jika ada sel yang di-merge vertikal
+                const rawHeaders = rows[headerRowIdx].map(h => String(h || '').replace(/\s+/g, ' ').trim());
+                let dataStartIdx = headerRowIdx + 1;
+
+                // Periksa apakah baris tepat di bawah header merupakan baris sub-header atau penomoran kolom (1, 2, 3...)
+                if (dataStartIdx < rows.length) {
+                    const nextRow = rows[dataStartIdx] || [];
+                    const isNumberedColRow = nextRow.filter(v => /^\d+$/.test(String(v || '').trim())).length >= 3;
+                    if (isNumberedColRow) {
+                        dataStartIdx++;
+                    }
+                }
+
+                // 3. Iterasi setiap baris data pegawai
+                for (let r = dataStartIdx; r < rows.length; r++) {
+                    const row = rows[r];
+                    if (!Array.isArray(row)) continue;
+
+                    const namaVal = String(row[nameColIdx] || '').replace(/\s+/g, ' ').trim();
+                    if (!namaVal || namaVal.length < 2) continue;
+
+                    // Abaikan baris tanda tangan, jumlah, atau header berulang
+                    if (/^(jumlah|total|mengetahui|kepala\s+sekolah|kepala\s+madrasah|catatan|keterangan|no\.?|nama(\s+lengkap)?|nip|nuptk)$/i.test(namaVal)) {
+                        continue;
+                    }
+                    if (/^\d+$/.test(namaVal)) continue;
+
+                    // Kumpulkan seluruh kolom identitas pegawai dari Excel
+                    const details = [];
+                    let nipVal = '';
+                    let statusVal = '';
+                    let jabatanVal = '';
+                    let unitVal = '';
+
+                    for (let c = 0; c < rawHeaders.length; c++) {
+                        if (c === nameColIdx) continue;
+                        const headerLabel = rawHeaders[c];
+                        const cellVal = String(row[c] || '').replace(/\s+/g, ' ').trim();
+
+                        if (!headerLabel || !cellVal) continue;
+                        // Abaikan kolom nomor urut biasa
+                        if (/^(no\.?|nomor)$/i.test(headerLabel)) continue;
+
+                        const lowerH = headerLabel.toLowerCase();
+                        if (!nipVal && /(nip|ni\s*pppk|nuptk|nik|pegid|id\s*pegawai)/.test(lowerH)) {
+                            nipVal = cellVal;
+                        } else if (!statusVal && /(status|kepegawaian|jenis\s*ptk|jenis\s*pegawai)/.test(lowerH)) {
+                            statusVal = cellVal;
+                        } else if (!jabatanVal && /(jabatan|tugas|mapel|mata\s*pelajaran|posisi)/.test(lowerH)) {
+                            jabatanVal = cellVal;
+                        } else if (!unitVal && /(unit|bagian|bidang|satker|sekolah|instansi)/.test(lowerH)) {
+                            unitVal = cellVal;
+                        }
+
+                        details.push({ label: headerLabel, value: cellVal });
+                    }
+
+                    const uniqueKey = `${namaVal.toLowerCase()}|${nipVal.toLowerCase()}`;
+                    if (seenKeys.has(uniqueKey)) continue;
+                    seenKeys.add(uniqueKey);
+
+                    results.push({
+                        id: makeEmployeeId(namaVal, nipVal),
+                        nama: namaVal,
+                        nip: nipVal,
+                        status: statusVal,
+                        jabatan: jabatanVal,
+                        unit: unitVal,
+                        sheet: sheetName,
+                        details: details
+                    });
+                }
+            });
+
+            return results;
+        }
+
+        /**
+         * Memperbarui tampilan status jumlah pegawai di Panel Admin & placeholder formulir
+         */
+        function updateEmployeeUIState() {
+            const pill = document.getElementById('admin-excel-status-pill');
+            const pillText = document.getElementById('admin-excel-status-text');
+            const fileInfo = document.getElementById('admin-excel-filename');
+            const btnLabel = document.getElementById('admin-excel-label');
+            const searchInput = document.getElementById('employee-search-input');
+
+            if (employees.length > 0) {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100/90 text-emerald-800 border border-emerald-200/70';
+                pill.querySelector('span:first-child').className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                pillText.textContent = `${employees.length} Pegawai Termuat`;
+                fileInfo.innerHTML = `Sumber aktif: <span class="font-semibold text-violet-700">${escapeHtml(loadedExcelFilename)}</span> • Daftar nama sudah siap dipilih pada formulir pegawai.`;
+                btnLabel.textContent = 'Ganti File Excel';
+                searchInput.placeholder = `Ketik atau pilih dari ${employees.length} nama pegawai...`;
+            } else {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100/90 text-amber-800 border border-amber-200/70';
+                pill.querySelector('span:first-child').className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+                pillText.textContent = 'Belum dimuat';
+                fileInfo.innerHTML = `Masukkan file Excel <span class="font-medium text-slate-700">DAFTAR NAMA PEGAWAI TAHUN PELAJARAN 2026_ 2027.xlsx</span> agar nama &amp; identitas pegawai muncul otomatis di formulir pengisian.`;
+                btnLabel.textContent = 'Masukkan File Excel Pegawai';
+                searchInput.placeholder = 'Ketik atau klik untuk memilih nama pegawai...';
+            }
+        }
+
+        /* =============================================================
+         * COMBOBOX PEMILIHAN NAMA PEGAWAI (PENCARIAN INSTAN)
+         * ============================================================= */
+        /**
+         * Membuka dropdown daftar pegawai
+         */
+        function openEmployeeDropdown() {
+            const query = document.getElementById('employee-search-input').value;
+            renderEmployeeDropdownList(query);
+            document.getElementById('employee-dropdown-list').classList.remove('hidden');
+            isDropdownOpen = true;
+        }
+
+        /**
+         * Menutup dropdown daftar pegawai
+         */
+        function closeEmployeeDropdown() {
+            document.getElementById('employee-dropdown-list').classList.add('hidden');
+            isDropdownOpen = false;
+        }
+
+        /**
+         * Toggle buka/tutup dropdown
+         */
+        function toggleEmployeeDropdown() {
+            if (isDropdownOpen) {
+                closeEmployeeDropdown();
+            } else {
+                document.getElementById('employee-search-input').focus();
+                openEmployeeDropdown();
+            }
+        }
+
+        /**
+         * Menyaring daftar pegawai sesuai ketikan pengguna
+         */
+        function filterEmployeeDropdown() {
+            const query = document.getElementById('employee-search-input').value;
+            // Jika pengguna mengedit teks secara manual setelah memilih, reset pilihan sementara
+            if (selectedEmployee && query.trim() !== selectedEmployee.nama) {
+                selectedEmployee = null;
+                document.getElementById('selected-employee-card').classList.add('hidden');
+            }
+            renderEmployeeDropdownList(query);
+            document.getElementById('employee-dropdown-list').classList.remove('hidden');
+            isDropdownOpen = true;
+        }
+
+        /**
+         * Merender daftar opsi pegawai di dalam dropdown
+         * @param {string} query - Kata kunci pencarian
+         */
+        function renderEmployeeDropdownList(query) {
+            const listEl = document.getElementById('employee-dropdown-list');
+
+            if (employees.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-4 text-center space-y-1">
+                        <p class="text-sm font-medium text-slate-700">Daftar nama pegawai belum tersedia.</p>
+                        <p class="text-xs text-slate-500">Admin dapat mengunggah file Excel daftar pegawai melalui tab Admin &amp; Rekap Data.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const q = (query || '').toLowerCase().trim();
+            const submittedIds = new Set(submissions.map(s => s.employeeId));
+
+            const filtered = employees.filter(emp => {
+                if (!q) return true;
+                return (
+                    emp.nama.toLowerCase().includes(q) ||
+                    (emp.nip && emp.nip.toLowerCase().includes(q)) ||
+                    (emp.jabatan && emp.jabatan.toLowerCase().includes(q))
+                );
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-4 text-center text-sm text-slate-500">
+                        Tidak ditemukan pegawai dengan kata kunci "<span class="font-semibold text-slate-700">${escapeHtml(query)}</span>".
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(emp => {
+                const isDone = submittedIds.has(emp.id);
+                const subInfo = [emp.nip, emp.jabatan, emp.status].filter(Boolean).join(' • ');
+                return `
+                    <button type="button" onclick="selectEmployee('${emp.id}')" class="w-full text-left px-4 py-3 hover:bg-violet-50/70 focus:bg-violet-50/70 transition flex items-center justify-between gap-3 cursor-pointer">
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(emp.nama)}</div>
+                            ${subInfo ? `<div class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(subInfo)}</div>` : ''}
+                        </div>
+                        ${isDone
+                            ? `<span class="flex-shrink-0 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-700">Sudah Mengisi</span>`
+                            : `<span class="flex-shrink-0 text-xs text-violet-600 font-semibold">Pilih</span>`
+                        }
+                    </button>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Menetapkan pegawai yang dipilih dan menampilkan kartu identitas otomatisnya
+         * @param {string} empId
+         */
+        function selectEmployee(empId) {
+            const emp = employees.find(e => e.id === empId);
+            if (!emp) return;
+
+            selectedEmployee = emp;
+            document.getElementById('employee-search-input').value = emp.nama;
+            closeEmployeeDropdown();
+
+            // Tampilkan Kartu Identitas Otomatis
+            document.getElementById('card-emp-nama').textContent = emp.nama;
+            const detailsWrap = document.getElementById('card-emp-details');
+
+            if (emp.details && emp.details.length > 0) {
+                detailsWrap.innerHTML = emp.details.map(d => `
+                    <div class="bg-white/90 rounded-2xl p-3 border border-violet-100/80">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-violet-400">${escapeHtml(d.label)}</div>
+                        <div class="text-sm font-medium text-slate-700 mt-0.5 break-words">${escapeHtml(d.value)}</div>
+                    </div>
+                `).join('');
+            } else {
+                detailsWrap.innerHTML = `
+                    <div class="sm:col-span-2 lg:col-span-3 text-xs text-slate-500">
+                        Data identitas tambahan tidak ditemukan di kolom Excel; nama pegawai telah tercatat.
+                    </div>
+                `;
+            }
+
+            document.getElementById('selected-employee-card').classList.remove('hidden');
+        }
+
+        /**
+         * Menghapus pilihan pegawai saat ini agar dapat memilih nama lain
+         */
+        function clearSelectedEmployee() {
+            selectedEmployee = null;
+            const input = document.getElementById('employee-search-input');
+            input.value = '';
+            document.getElementById('selected-employee-card').classList.add('hidden');
+            input.focus();
+            openEmployeeDropdown();
+        }
+
+        /**
+         * Menutup dropdown jika pengguna mengklik di luar area combobox
+         */
+        function setupOutsideClickDropdown() {
+            document.addEventListener('click', (e) => {
+                const wrapper = document.getElementById('employee-combobox-wrapper');
+                if (wrapper && !wrapper.contains(e.target)) {
+                    closeEmployeeDropdown();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && isDropdownOpen) {
+                    closeEmployeeDropdown();
+                }
+            });
+        }
+
+        /* =============================================================
+         * LOGIKA PENGISIAN & PENGIRIMAN FORMULIR
+         * ============================================================= */
+        /**
+         * Memperbarui label area unggah saat file dipilih
+         */
+        function handleFileSelect(input, labelId, defaultText) {
+            const label = document.getElementById(labelId);
+            if (input.files && input.files.length > 0) {
+                const file = input.files[0];
+                const sizeKB = (file.size / 1024).toFixed(1);
+                label.textContent = `${file.name} (${sizeKB} KB)`;
+                label.classList.add('text-violet-700', 'font-semibold');
+            } else {
+                label.textContent = defaultText;
+                label.classList.remove('text-violet-700', 'font-semibold');
+            }
+        }
+
+        /**
+         * Menangani pengiriman formulir pengumpulan data
+         */
+        function setupFormSubmit() {
+            const form = document.getElementById('data-form');
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                try {
+                    if (!selectedEmployee) {
+                        showToast('Mohon pilih nama pegawai dari daftar terlebih dahulu.', 'error');
+                        document.getElementById('employee-search-input').focus();
+                        return;
+                    }
+
+                    const jenjang = document.getElementById('f-jenjang').value;
+                    const institusi = document.getElementById('f-institusi').value.trim();
+                    const jurusan = document.getElementById('f-jurusan').value.trim();
+                    const tanggalIjazah = document.getElementById('f-tanggal-ijazah').value;
+                    const nomorIjazah = document.getElementById('f-nomor-ijazah').value.trim();
+                    const predikatSkp = document.getElementById('f-predikat-skp').value;
+                    const catatan = document.getElementById('f-catatan').value.trim();
+
+                    const fileIjazahInput = document.getElementById('f-file-ijazah');
+                    const fileSkpInput = document.getElementById('f-file-skp');
+
+                    if (!jenjang || !institusi || !jurusan || !tanggalIjazah || !nomorIjazah || !predikatSkp) {
+                        showToast('Mohon lengkapi seluruh kolom wajib yang bertanda bintang (*).', 'error');
+                        return;
+                    }
+
+                    if (!fileIjazahInput.files.length) {
+                        showToast('Mohon unggah file Scan Ijazah Terakhir terlebih dahulu.', 'error');
+                        return;
+                    }
+
+                    if (!fileSkpInput.files.length) {
+                        showToast('Mohon unggah file Dokumen SKP Tahunan 2025 terlebih dahulu.', 'error');
+                        return;
+                    }
+
+                    const fileIjazah = fileIjazahInput.files[0];
+                    const fileSkp = fileSkpInput.files[0];
+                    const emp = selectedEmployee;
+                    const fields = { jenjang, institusi, jurusan, tanggalIjazah, nomorIjazah, predikatSkp, catatan };
+
+                    if (SERVER_MODE) {
+                        const maxBytes = MAX_UPLOAD_MB * 1024 * 1024;
+                        if (fileIjazah.size > maxBytes || fileSkp.size > maxBytes) {
+                            showToast(`Ukuran setiap file maksimal ${MAX_UPLOAD_MB} MB. Kompres atau perkecil file terlebih dahulu.`, 'error');
+                            return;
+                        }
+                    }
+
+                    const alreadySubmitted = SERVER_MODE
+                        ? submittedIds.has(emp.id)
+                        : submissions.some(s => s.employeeId === emp.id);
+
+                    const proceed = async () => {
+                        if (SERVER_MODE) {
+                            await submitToServer(emp, fields, fileIjazah, fileSkp);
+                            return;
+                        }
+
+                        // Mode lokal (tanpa server)
+                        const newEntry = {
+                            id: Date.now().toString(),
+                            employeeId: emp.id,
+                            timestamp: new Date().toLocaleString('id-ID'),
+                            nama: emp.nama,
+                            nip: emp.nip || '-',
+                            status: emp.status || '-',
+                            jabatan: emp.jabatan || '-',
+                            unit: emp.unit || '-',
+                            employeeDetails: emp.details || [],
+                            jenjang,
+                            institusi,
+                            jurusan,
+                            tanggalIjazah,
+                            nomorIjazah,
+                            fileIjazah: fileIjazah.name,
+                            urlIjazah: '',
+                            predikatSkp,
+                            fileSkp: fileSkp.name,
+                            urlSkp: '',
+                            catatan: catatan || '-'
+                        };
+                        const existingIdx = submissions.findIndex(s => s.employeeId === emp.id);
+                        if (existingIdx !== -1) {
+                            submissions[existingIdx] = newEntry;
+                            finalizeSubmission('Data pegawai berhasil diperbarui!');
+                        } else {
+                            submissions.unshift(newEntry);
+                            finalizeSubmission('Data Ijazah Terakhir & SKP 2025 berhasil dikirim!');
+                        }
+                    };
+
+                    if (alreadySubmitted) {
+                        openConfirmModal(
+                            'Perbarui Data Pegawai?',
+                            `Data atas nama "${emp.nama}" sudah pernah masuk di rekap. Apakah Anda ingin memperbaruinya dengan data yang baru?` +
+                                (SERVER_MODE ? ' File lama di Google Drive akan dipindahkan ke Sampah.' : ''),
+                            proceed,
+                            'primary'
+                        );
+                        return;
+                    }
+                    proceed();
+                } catch (err) {
+                    console.error('Error saat mengirim formulir:', err);
+                    showToast('Gagal menyimpan data. Silakan coba lagi.', 'error');
+                }
+            });
+        }
+
+        /** Mengubah tampilan tombol kirim saat proses unggah berlangsung */
+        function setSubmitBusy(busy) {
+            const btn = document.querySelector('#data-form button[type="submit"]');
+            if (!btn) return;
+            if (busy) {
+                btn.dataset.originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.classList.add('opacity-70', 'cursor-not-allowed');
+                btn.textContent = 'Mengunggah ke Google Drive...';
+            } else {
+                if (btn.dataset.originalHtml) btn.innerHTML = btn.dataset.originalHtml;
+                btn.disabled = false;
+                btn.classList.remove('opacity-70', 'cursor-not-allowed');
+            }
+        }
+
+        /** Mengirim isian + file (base64) ke Apps Script; file disimpan di Google Drive */
+        async function submitToServer(emp, fields, fileIjazah, fileSkp) {
+            if (isSubmitting) return;
+            isSubmitting = true;
+            setSubmitBusy(true);
+            try {
+                const [dataIjazah, dataSkp] = await Promise.all([
+                    readFileAsBase64(fileIjazah),
+                    readFileAsBase64(fileSkp)
+                ]);
+                await apiCall('submit', Object.assign({ employeeId: emp.id }, fields, {
+                    fileIjazah: { name: fileIjazah.name, data: dataIjazah },
+                    fileSkp: { name: fileSkp.name, data: dataSkp }
+                }));
+                submittedIds.add(emp.id);
+                isAdminLoaded = false; // paksa muat ulang rekap saat admin membuka tab
+                resetForm();
+                renderRekap();
+                showToast('Data berhasil dikirim dan file tersimpan di Google Drive. Terima kasih!', 'success');
+            } catch (err) {
+                showToast(err.message || 'Gagal mengirim data. Silakan coba lagi.', 'error');
+            } finally {
+                isSubmitting = false;
+                setSubmitBusy(false);
+            }
+        }
+
+        /**
+         * Menyelesaikan proses pengiriman formulir
+         */
+        function finalizeSubmission(message) {
+            resetForm();
+            renderRekap();
+            showToast(message, 'success');
+            switchTab('rekap');
+        }
+
+        /**
+         * Mengosongkan seluruh isian formulir
+         */
+        function resetForm() {
+            document.getElementById('data-form').reset();
+            selectedEmployee = null;
+            document.getElementById('employee-search-input').value = '';
+            document.getElementById('selected-employee-card').classList.add('hidden');
+
+            const lIjazah = document.getElementById('label-file-ijazah');
+            const lSkp = document.getElementById('label-file-skp');
+            lIjazah.textContent = 'Ketuk untuk memilih file Scan Ijazah Terakhir';
+            lIjazah.classList.remove('text-violet-700', 'font-semibold');
+            lSkp.textContent = 'Ketuk untuk memilih file SKP Tahunan 2025';
+            lSkp.classList.remove('text-violet-700', 'font-semibold');
+        }
+
+        /* =============================================================
+         * REKAP DATA & EKSPOR EXCEL (.XLSX)
+         * ============================================================= */
+        /**
+         * Mengubah mode tampilan rekap ('submitted' | 'pending')
+         */
+        function setRekapMode(mode) {
+            rekapMode = mode;
+            const btnSub = document.getElementById('filter-btn-submitted');
+            const btnPen = document.getElementById('filter-btn-pending');
+            const wrapSub = document.getElementById('table-wrap-submitted');
+            const wrapPen = document.getElementById('table-wrap-pending');
+
+            if (mode === 'submitted') {
+                btnSub.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-white text-violet-700 shadow-sm';
+                btnPen.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-violet-700';
+                wrapSub.classList.remove('hidden');
+                wrapPen.classList.add('hidden');
+            } else {
+                btnPen.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-white text-violet-700 shadow-sm';
+                btnSub.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-violet-700';
+                wrapPen.classList.remove('hidden');
+                wrapSub.classList.add('hidden');
+            }
+            renderRekap();
+        }
+
+        /**
+         * Merender tabel rekap data dan memperbarui angka statistik
+         */
+        function renderRekap() {
+            const query = (document.getElementById('search-input').value || '').toLowerCase().trim();
+            const submittedIds = new Set(submissions.map(s => s.employeeId));
+            const pendingEmployees = employees.filter(emp => !submittedIds.has(emp.id));
+
+            // Perbarui statistik
+            document.getElementById('badge-count').textContent = SERVER_MODE ? Math.max(submissions.length, submittedIds.size) : submissions.length;
+            document.getElementById('stat-total-emp').textContent = employees.length;
+            document.getElementById('stat-submitted').textContent = submissions.length;
+            document.getElementById('stat-pending').textContent = pendingEmployees.length;
+
+            // 1. Render Tabel Sudah Mengumpulkan
+            const tbody = document.getElementById('rekap-tbody');
+            const filteredSubs = submissions.filter(item => {
+                if (!query) return true;
+                return (
+                    item.nama.toLowerCase().includes(query) ||
+                    item.nip.toLowerCase().includes(query) ||
+                    item.institusi.toLowerCase().includes(query) ||
+                    item.jurusan.toLowerCase().includes(query) ||
+                    item.nomorIjazah.toLowerCase().includes(query)
+                );
+            });
+
+            if (filteredSubs.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-10 px-4 text-center text-slate-500">
+                            <p class="font-medium text-slate-700">Belum ada data pengumpulan yang tercatat.</p>
+                            <p class="text-xs mt-1">Silakan lengkapi data pada tab Formulir Pengumpulan.</p>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = filteredSubs.map(item => `
+                    <tr class="hover:bg-violet-50/40 transition">
+                        <td class="py-3.5 px-4 align-top">
+                            <div class="font-semibold text-slate-800">${escapeHtml(item.nama)}</div>
+                            ${item.nip !== '-' ? `<div class="text-xs text-slate-500 font-mono mt-0.5">${escapeHtml(item.nip)}</div>` : ''}
+                            ${item.jabatan !== '-' ? `<div class="text-xs text-slate-600 mt-0.5">${escapeHtml(item.jabatan)}</div>` : ''}
+                            ${item.status !== '-' ? `<span class="inline-block mt-1 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-violet-100/80 text-violet-700 border border-violet-200/60">${escapeHtml(item.status)}</span>` : ''}
+                        </td>
+                        <td class="py-3.5 px-4 align-top">
+                            <div class="font-semibold text-slate-800">${escapeHtml(item.jenjang)}</div>
+                            <div class="text-xs text-slate-700 mt-0.5">${escapeHtml(item.institusi)}</div>
+                            <div class="text-xs text-slate-500">${escapeHtml(item.jurusan)}</div>
+                        </td>
+                        <td class="py-3.5 px-4 align-top">
+                            <div class="text-xs font-medium text-slate-700">Tgl: ${escapeHtml(formatDateID(item.tanggalIjazah))}</div>
+                            <div class="text-xs font-mono text-slate-600 mt-0.5">No: ${escapeHtml(item.nomorIjazah)}</div>
+                            ${renderFileBadge(item.urlIjazah, item.fileIjazah, 'emerald')}
+                        </td>
+                        <td class="py-3.5 px-4 align-top">
+                            <div class="font-medium text-slate-800">${escapeHtml(item.predikatSkp)}</div>
+                            ${renderFileBadge(item.urlSkp, item.fileSkp, 'sky')}
+                        </td>
+                        <td class="py-3.5 px-4 align-top text-right">
+                            <button type="button" onclick="confirmDeleteEntry('${item.id}')" class="p-2 rounded-xl text-rose-500 hover:bg-rose-50 transition cursor-pointer" title="Hapus data ini">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // 2. Render Tabel Belum Mengumpulkan
+            const pendingTbody = document.getElementById('pending-tbody');
+            const filteredPending = pendingEmployees.filter(emp => {
+                if (!query) return true;
+                return (
+                    emp.nama.toLowerCase().includes(query) ||
+                    (emp.nip && emp.nip.toLowerCase().includes(query)) ||
+                    (emp.jabatan && emp.jabatan.toLowerCase().includes(query))
+                );
+            });
+
+            if (employees.length === 0) {
+                pendingTbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-10 px-4 text-center text-slate-500">
+                            <p class="font-medium text-slate-700">Daftar pegawai Excel belum dimuat.</p>
+                            <p class="text-xs mt-1">Klik tombol "Masukkan File Excel Pegawai" pada kotak Master Daftar Pegawai di atas.</p>
+                        </td>
+                    </tr>
+                `;
+            } else if (filteredPending.length === 0) {
+                pendingTbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-10 px-4 text-center text-emerald-700 font-medium">
+                            Seluruh pegawai yang dicari sudah mengumpulkan data!
+                        </td>
+                    </tr>
+                `;
+            } else {
+                pendingTbody.innerHTML = filteredPending.map((emp, idx) => {
+                    const info = [emp.nip, emp.jabatan, emp.status].filter(Boolean).join(' • ') || '-';
+                    return `
+                        <tr class="hover:bg-violet-50/40 transition">
+                            <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
+                            <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(emp.nama)}</td>
+                            <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(info)}</td>
+                            <td class="py-3 px-4 text-right">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                                    Belum Mengisi
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        /**
+         * Menghapus satu baris data pengumpulan
+         */
+        function confirmDeleteEntry(id) {
+            openConfirmModal(
+                'Hapus Data Pengumpulan?',
+                SERVER_MODE
+                    ? 'Data akan dihapus dari Google Sheet dan kedua file di Google Drive dipindahkan ke Sampah.'
+                    : 'Data yang dihapus dari rekap sesi ini tidak dapat dikembalikan.',
+                async () => {
+                    if (SERVER_MODE) {
+                        try {
+                            await apiCall('delete', { id }, true);
+                        } catch (err) {
+                            if (err.code !== 'CANCELLED') showToast(err.message, 'error');
+                            return;
+                        }
+                    }
+                    const removed = submissions.find(item => item.id === id);
+                    if (removed) submittedIds.delete(removed.employeeId);
+                    submissions = submissions.filter(item => item.id !== id);
+                    renderRekap();
+                    showToast('Data berhasil dihapus.', 'success');
+                }
+            );
+        }
+
+        /**
+         * Menghapus seluruh data rekap
+         */
+        function confirmClearAll() {
+            if (submissions.length === 0) {
+                showToast('Belum ada data rekap untuk dihapus.', 'info');
+                return;
+            }
+            openConfirmModal(
+                'Hapus Semua Rekap Data?',
+                SERVER_MODE
+                    ? `Seluruh (${submissions.length}) data di Google Sheet akan dikosongkan dan semua file di Google Drive dipindahkan ke Sampah.`
+                    : `Seluruh (${submissions.length}) data pengumpulan pada sesi ini akan dikosongkan.`,
+                async () => {
+                    if (SERVER_MODE) {
+                        try {
+                            await apiCall('clear', {}, true);
+                        } catch (err) {
+                            if (err.code !== 'CANCELLED') showToast(err.message, 'error');
+                            return;
+                        }
+                    }
+                    submissions = [];
+                    submittedIds = new Set();
+                    renderRekap();
+                    showToast('Seluruh data rekap berhasil dikosongkan.', 'success');
+                }
+            );
+        }
+
+        /**
+         * Mengekspor hasil rekap langsung ke file Excel (.xlsx) menggunakan SheetJS
+         */
+        function exportToExcel() {
+            if (submissions.length === 0) {
+                showToast('Belum ada data pengumpulan untuk diekspor.', 'error');
+                return;
+            }
+
+            try {
+                const exportRows = submissions.map((item, index) => ({
+                    'No': index + 1,
+                    'Waktu Kirim': item.timestamp,
+                    'Nama Pegawai': item.nama,
+                    'NIP / NUPTK': item.nip,
+                    'Status': item.status,
+                    'Jabatan': item.jabatan,
+                    'Jenjang': item.jenjang,
+                    'Nama Sekolah / Perguruan Tinggi': item.institusi,
+                    'Jurusan / Program Studi': item.jurusan,
+                    'Tanggal Ijazah': formatDateID(item.tanggalIjazah),
+                    'Nomor Ijazah': item.nomorIjazah,
+                    'Nama File Ijazah': item.fileIjazah,
+                    'Link File Ijazah (Drive)': item.urlIjazah || '-',
+                    'Predikat SKP 2025': item.predikatSkp,
+                    'Nama File SKP 2025': item.fileSkp,
+                    'Link File SKP (Drive)': item.urlSkp || '-',
+                    'Catatan': item.catatan
+                }));
+
+                const fileName = `Rekap_Ijazah_dan_SKP_2025_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+                if (typeof XLSX !== 'undefined') {
+                    const ws = XLSX.utils.json_to_sheet(exportRows);
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'Rekap Pengumpulan');
+
+                    // Tambahkan sheet kedua untuk daftar yang belum mengumpulkan (jika data pegawai sudah dimuat)
+                    if (employees.length > 0) {
+                        const submittedIds = new Set(submissions.map(s => s.employeeId));
+                        const pendingRows = employees
+                            .filter(e => !submittedIds.has(e.id))
+                            .map((e, idx) => ({
+                                'No': idx + 1,
+                                'Nama Pegawai': e.nama,
+                                'NIP / NUPTK': e.nip || '-',
+                                'Status': e.status || '-',
+                                'Jabatan': e.jabatan || '-'
+                            }));
+                        if (pendingRows.length > 0) {
+                            const wsPending = XLSX.utils.json_to_sheet(pendingRows);
+                            XLSX.utils.book_append_sheet(wb, wsPending, 'Belum Mengumpulkan');
+                        }
+                    }
+
+                    XLSX.writeFile(wb, fileName);
+                    showToast('File Excel (.xlsx) rekap berhasil diunduh!', 'success');
+                } else {
+                    // Fallback ke CSV jika pustaka XLSX gagal termuat
+                    const headers = Object.keys(exportRows[0]);
+                    const csvLines = [
+                        headers.join(','),
+                        ...exportRows.map(row => headers.map(h => `"${String(row[h]).replace(/"/g, '""')}"`).join(','))
+                    ];
+                    const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName.replace('.xlsx', '.csv');
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    showToast('File rekap CSV berhasil diunduh!', 'success');
+                }
+            } catch (err) {
+                console.error('Gagal mengekspor Excel:', err);
+                showToast('Gagal mengekspor data ke Excel.', 'error');
+            }
+        }
+
+        /* =============================================================
+         * UTILITAS: FORMAT TANGGAL, TOAST, MODAL, & SANITASI HTML
+         * ============================================================= */
+        /**
+         * Memformat string tanggal YYYY-MM-DD menjadi format Indonesia (contoh: 15 Juli 2018)
+         */
+        function formatDateID(dateStr) {
+            if (!dateStr) return '-';
+            try {
+                const parts = dateStr.split('-');
+                if (parts.length !== 3) return dateStr;
+                const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        /**
+         * Menampilkan notifikasi toast di pojok kanan atas
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let colorClasses = 'bg-slate-800 text-white border-slate-700';
+            if (type === 'success') colorClasses = 'bg-emerald-500 text-white border-emerald-400';
+            if (type === 'error') colorClasses = 'bg-rose-400 text-white border-rose-300';
+
+            toast.className = `pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-2xl shadow-lg border text-sm font-medium transition-all duration-300 ${colorClasses}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-6px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        /**
+         * Menyiapkan event listener untuk modal konfirmasi kustom
+         */
+        function setupModalEvents() {
+            const modal = document.getElementById('confirm-modal');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+            const okBtn = document.getElementById('confirm-ok-btn');
+
+            cancelBtn.addEventListener('click', closeConfirmModal);
+            okBtn.addEventListener('click', () => {
+                if (typeof confirmCallback === 'function') {
+                    confirmCallback();
+                }
+                closeConfirmModal();
+            });
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeConfirmModal();
+            });
+        }
+
+        /**
+         * Membuka modal konfirmasi kustom
+         * @param {string} title
+         * @param {string} message
+         * @param {Function} onConfirm
+         * @param {string} variant - 'danger' | 'primary'
+         */
+        function openConfirmModal(title, message, onConfirm, variant = 'danger') {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const iconWrap = document.getElementById('confirm-icon-wrap');
+
+            if (variant === 'primary') {
+                okBtn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-violet-400 text-white font-medium text-sm hover:bg-violet-500 transition shadow-sm cursor-pointer';
+                iconWrap.className = 'flex-shrink-0 w-10 h-10 rounded-full bg-violet-100 text-violet-600 flex items-center justify-center';
+            } else {
+                okBtn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-rose-400 text-white font-medium text-sm hover:bg-rose-500 transition shadow-sm cursor-pointer';
+                iconWrap.className = 'flex-shrink-0 w-10 h-10 rounded-full bg-rose-100 text-rose-500 flex items-center justify-center';
+            }
+
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        /**
+         * Menutup modal konfirmasi kustom
+         */
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        /**
+         * Mencegah XSS saat menampilkan teks dinamis ke HTML
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
