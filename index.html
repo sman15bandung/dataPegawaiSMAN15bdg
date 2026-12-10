@@ -30,6 +30,26 @@
     <!-- Notifikasi Toast (Pengganti alert) -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
+    <!-- Modal Terima Kasih (Muncul setelah data berhasil tersimpan) -->
+    <div id="success-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 border border-emerald-100 text-center">
+            <div class="mx-auto w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
+                <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800">Terima Kasih!</h3>
+            <p id="success-name" class="mt-1 text-sm font-semibold text-violet-700"></p>
+            <p id="success-message" class="mt-3 text-sm text-slate-600 leading-relaxed">Data Anda sudah tersimpan.</p>
+            <div id="success-skp-note" class="hidden mt-4 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl px-3 py-2.5">
+                Dokumen SKP 2025 belum diunggah. Anda dapat melengkapinya nanti dengan memilih nama Anda kembali lalu mengedit data.
+            </div>
+            <button type="button" onclick="closeSuccessModal()" class="mt-6 w-full px-5 py-3 rounded-2xl bg-gradient-to-r from-violet-400 to-rose-400 hover:from-violet-500 hover:to-rose-500 text-white font-semibold text-sm shadow-md transition cursor-pointer">
+                Tutup
+            </button>
+        </div>
+    </div>
+
     <!-- Modal Konfirmasi Kustom (Pengganti confirm) -->
     <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
         <div class="bg-white/95 rounded-3xl shadow-2xl max-w-md w-full p-6 border border-rose-100 transform transition-all">
@@ -273,14 +293,16 @@
                             <h3 class="text-sm font-bold uppercase tracking-wider text-sky-600 flex items-center gap-2">
                                 <span class="w-6 h-6 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-xs">3</span>
                                 Data SKP Tahunan (2025)
+                                <span class="normal-case tracking-normal text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">Opsional</span>
                             </h3>
+                            <p class="text-xs text-slate-500 -mt-2">Bagian ini boleh dikosongkan bila SKP 2025 belum tersedia. Anda bisa melengkapinya nanti.</p>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label for="f-predikat-skp" class="block text-sm font-medium text-slate-700 mb-1.5">
-                                        Predikat Kinerja SKP 2025 <span class="text-rose-400">*</span>
+                                        Predikat Kinerja SKP 2025 <span class="text-slate-400 font-normal">(Opsional)</span>
                                     </label>
-                                    <select id="f-predikat-skp" required class="w-full px-3.5 py-2.5 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-sky-300 focus:border-sky-400 text-sm bg-white outline-none transition">
+                                    <select id="f-predikat-skp" class="w-full px-3.5 py-2.5 rounded-2xl border border-violet-200/80 focus:ring-2 focus:ring-sky-300 focus:border-sky-400 text-sm bg-white outline-none transition">
                                         <option value="">-- Pilih Predikat Kinerja --</option>
                                         <option value="Sangat Baik">Sangat Baik</option>
                                         <option value="Baik">Baik</option>
@@ -300,7 +322,7 @@
                             <!-- Upload Dokumen SKP Tahunan 2025 -->
                             <div>
                                 <label class="block text-sm font-medium text-slate-700 mb-1.5">
-                                    Upload Dokumen SKP Tahunan 2025 (PDF / JPG / PNG) <span class="text-rose-400">*</span>
+                                    Upload Dokumen SKP Tahunan 2025 (PDF / JPG / PNG) <span class="text-slate-400 font-normal">(Opsional)</span>
                                 </label>
                                 <label for="f-file-skp" class="flex flex-col items-center justify-center w-full p-5 border-2 border-dashed border-sky-200 rounded-2xl cursor-pointer bg-sky-50/30 hover:bg-violet-50/40 hover:border-violet-300 transition">
                                     <svg class="w-8 h-8 text-sky-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -322,7 +344,7 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                                 </svg>
-                                Kirim Data Pengumpulan
+                                <span id="submit-btn-text">Kirim Data Pengumpulan</span>
                             </button>
                         </div>
                     </form>
@@ -504,6 +526,14 @@
         let isAdminLoaded = false;    // Sudah berhasil memuat rekap dari server?
         let submittedIds = new Set(); // ID pegawai yang sudah mengumpulkan (dari server)
         let isSubmitting = false;     // Mencegah klik ganda saat mengunggah
+        let editConfirmedFor = null;  // ID pegawai yang sudah menyetujui "mau mengedit"
+
+        /** Gabungan ID pegawai yang sudah mengisi (dari server + rekap yang termuat) */
+        function getSubmittedIdSet() {
+            const set = new Set(submittedIds);
+            submissions.forEach(s => set.add(s.employeeId));
+            return set;
+        }
 
         /**
          * Memanggil Apps Script. Semua aksi memakai POST text/plain agar tidak memicu preflight CORS.
@@ -582,6 +612,9 @@
                 sky: { box: 'text-sky-700 bg-sky-50 border-sky-200/60', mt: 'mt-1', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' }
             };
             const t = tones[tone];
+            if (!name || name === '-') {
+                return `<div class="${t.mt} text-xs italic text-slate-400">File belum diunggah</div>`;
+            }
             const href = safeDriveUrl(url);
             const cls = `${t.mt} inline-flex items-center gap-1 text-xs ${t.box} px-2.5 py-0.5 rounded-xl border max-w-[200px] truncate`;
             const inner = `<svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${t.icon}"></path></svg><span class="truncate">${escapeHtml(name)}</span>`;
@@ -608,6 +641,7 @@
         let isDropdownOpen = false;
         // Callback modal konfirmasi
         let confirmCallback = null;
+        let cancelCallback = null;
 
         /**
          * Inisialisasi portal saat halaman selesai dimuat
@@ -973,6 +1007,8 @@
             // Jika pengguna mengedit teks secara manual setelah memilih, reset pilihan sementara
             if (selectedEmployee && query.trim() !== selectedEmployee.nama) {
                 selectedEmployee = null;
+                editConfirmedFor = null;
+                setSubmitLabel(false);
                 document.getElementById('selected-employee-card').classList.add('hidden');
             }
             renderEmployeeDropdownList(query);
@@ -998,7 +1034,7 @@
             }
 
             const q = (query || '').toLowerCase().trim();
-            const submittedIds = new Set(submissions.map(s => s.employeeId));
+            const doneIds = getSubmittedIdSet();
 
             const filtered = employees.filter(emp => {
                 if (!q) return true;
@@ -1019,7 +1055,7 @@
             }
 
             listEl.innerHTML = filtered.map(emp => {
-                const isDone = submittedIds.has(emp.id);
+                const isDone = doneIds.has(emp.id);
                 const subInfo = [emp.nip, emp.jabatan, emp.status].filter(Boolean).join(' • ');
                 return `
                     <button type="button" onclick="selectEmployee('${emp.id}')" class="w-full text-left px-4 py-3 hover:bg-violet-50/70 focus:bg-violet-50/70 transition flex items-center justify-between gap-3 cursor-pointer">
@@ -1043,8 +1079,56 @@
         function selectEmployee(empId) {
             const emp = employees.find(e => e.id === empId);
             if (!emp) return;
+            closeEmployeeDropdown();
 
+            // Jika pegawai ini sudah pernah mengisi, tanyakan dulu apakah mau mengedit
+            if (getSubmittedIdSet().has(emp.id)) {
+                openConfirmModal(
+                    'Anda Sudah Mengisi',
+                    `Data atas nama "${emp.nama}" sudah pernah dikirim dan tersimpan. Apakah Anda mau mengedit data tersebut?`,
+                    () => {
+                        editConfirmedFor = emp.id;
+                        applySelectedEmployee(emp);
+                        prefillFromExisting(emp.id);
+                        showToast('Silakan perbarui data Anda, lalu klik "Simpan Perubahan".', 'info');
+                    },
+                    'primary',
+                    {
+                        okText: 'Ya, Edit Data',
+                        cancelText: 'Tidak',
+                        onCancel: () => {
+                            selectedEmployee = null;
+                            editConfirmedFor = null;
+                            document.getElementById('employee-search-input').value = '';
+                            document.getElementById('selected-employee-card').classList.add('hidden');
+                        }
+                    }
+                );
+                return;
+            }
+
+            editConfirmedFor = null;
+            applySelectedEmployee(emp);
+        }
+
+        /** Mengisi ulang formulir dengan data lama (bila data rekap tersedia di browser ini) */
+        function prefillFromExisting(empId) {
+            const old = submissions.find(s => s.employeeId === empId);
+            if (!old) return;
+            const setVal = (id, v) => { document.getElementById(id).value = (v && v !== '-') ? v : ''; };
+            setVal('f-jenjang', old.jenjang);
+            setVal('f-institusi', old.institusi);
+            setVal('f-jurusan', old.jurusan);
+            setVal('f-tanggal-ijazah', old.tanggalIjazah);
+            setVal('f-nomor-ijazah', old.nomorIjazah);
+            setVal('f-predikat-skp', old.predikatSkp);
+            setVal('f-catatan', old.catatan);
+        }
+
+        /** Menampilkan kartu identitas pegawai terpilih */
+        function applySelectedEmployee(emp) {
             selectedEmployee = emp;
+            setSubmitLabel(editConfirmedFor === emp.id);
             document.getElementById('employee-search-input').value = emp.nama;
             closeEmployeeDropdown();
 
@@ -1075,6 +1159,8 @@
          */
         function clearSelectedEmployee() {
             selectedEmployee = null;
+            editConfirmedFor = null;
+            setSubmitLabel(false);
             const input = document.getElementById('employee-search-input');
             input.value = '';
             document.getElementById('selected-employee-card').classList.add('hidden');
@@ -1143,7 +1229,8 @@
                     const fileIjazahInput = document.getElementById('f-file-ijazah');
                     const fileSkpInput = document.getElementById('f-file-skp');
 
-                    if (!jenjang || !institusi || !jurusan || !tanggalIjazah || !nomorIjazah || !predikatSkp) {
+                    // SKP (predikat & file) bersifat opsional
+                    if (!jenjang || !institusi || !jurusan || !tanggalIjazah || !nomorIjazah) {
                         showToast('Mohon lengkapi seluruh kolom wajib yang bertanda bintang (*).', 'error');
                         return;
                     }
@@ -1153,27 +1240,20 @@
                         return;
                     }
 
-                    if (!fileSkpInput.files.length) {
-                        showToast('Mohon unggah file Dokumen SKP Tahunan 2025 terlebih dahulu.', 'error');
-                        return;
-                    }
-
                     const fileIjazah = fileIjazahInput.files[0];
-                    const fileSkp = fileSkpInput.files[0];
+                    const fileSkp = fileSkpInput.files.length ? fileSkpInput.files[0] : null;
                     const emp = selectedEmployee;
-                    const fields = { jenjang, institusi, jurusan, tanggalIjazah, nomorIjazah, predikatSkp, catatan };
+                    const fields = { jenjang, institusi, jurusan, tanggalIjazah, nomorIjazah, predikatSkp: predikatSkp || '', catatan };
 
                     if (SERVER_MODE) {
                         const maxBytes = MAX_UPLOAD_MB * 1024 * 1024;
-                        if (fileIjazah.size > maxBytes || fileSkp.size > maxBytes) {
+                        if (fileIjazah.size > maxBytes || (fileSkp && fileSkp.size > maxBytes)) {
                             showToast(`Ukuran setiap file maksimal ${MAX_UPLOAD_MB} MB. Kompres atau perkecil file terlebih dahulu.`, 'error');
                             return;
                         }
                     }
 
-                    const alreadySubmitted = SERVER_MODE
-                        ? submittedIds.has(emp.id)
-                        : submissions.some(s => s.employeeId === emp.id);
+                    const alreadySubmitted = getSubmittedIdSet().has(emp.id);
 
                     const proceed = async () => {
                         if (SERVER_MODE) {
@@ -1199,22 +1279,22 @@
                             nomorIjazah,
                             fileIjazah: fileIjazah.name,
                             urlIjazah: '',
-                            predikatSkp,
-                            fileSkp: fileSkp.name,
+                            predikatSkp: predikatSkp || '-',
+                            fileSkp: fileSkp ? fileSkp.name : '-',
                             urlSkp: '',
                             catatan: catatan || '-'
                         };
                         const existingIdx = submissions.findIndex(s => s.employeeId === emp.id);
                         if (existingIdx !== -1) {
                             submissions[existingIdx] = newEntry;
-                            finalizeSubmission('Data pegawai berhasil diperbarui!');
                         } else {
                             submissions.unshift(newEntry);
-                            finalizeSubmission('Data Ijazah Terakhir & SKP 2025 berhasil dikirim!');
                         }
+                        finalizeSubmission(emp.nama, existingIdx !== -1, !fileSkp);
                     };
 
-                    if (alreadySubmitted) {
+                    // Konfirmasi ulang hanya jika pengguna belum menyetujui "mau mengedit" saat memilih nama
+                    if (alreadySubmitted && editConfirmedFor !== emp.id) {
                         openConfirmModal(
                             'Perbarui Data Pegawai?',
                             `Data atas nama "${emp.nama}" sudah pernah masuk di rekap. Apakah Anda ingin memperbaruinya dengan data yang baru?` +
@@ -1254,19 +1334,21 @@
             isSubmitting = true;
             setSubmitBusy(true);
             try {
+                const isUpdate = submittedIds.has(emp.id);
                 const [dataIjazah, dataSkp] = await Promise.all([
                     readFileAsBase64(fileIjazah),
-                    readFileAsBase64(fileSkp)
+                    fileSkp ? readFileAsBase64(fileSkp) : Promise.resolve('')
                 ]);
                 await apiCall('submit', Object.assign({ employeeId: emp.id }, fields, {
                     fileIjazah: { name: fileIjazah.name, data: dataIjazah },
-                    fileSkp: { name: fileSkp.name, data: dataSkp }
+                    // SKP opsional: dikirim null bila tidak ada file
+                    fileSkp: fileSkp ? { name: fileSkp.name, data: dataSkp } : null
                 }));
                 submittedIds.add(emp.id);
                 isAdminLoaded = false; // paksa muat ulang rekap saat admin membuka tab
                 resetForm();
                 renderRekap();
-                showToast('Data berhasil dikirim dan file tersimpan di Google Drive. Terima kasih!', 'success');
+                showSuccessModal(emp.nama, isUpdate, !fileSkp);
             } catch (err) {
                 showToast(err.message || 'Gagal mengirim data. Silakan coba lagi.', 'error');
             } finally {
@@ -1278,11 +1360,35 @@
         /**
          * Menyelesaikan proses pengiriman formulir
          */
-        function finalizeSubmission(message) {
+        function finalizeSubmission(nama, isUpdate, skpMissing) {
             resetForm();
             renderRekap();
-            showToast(message, 'success');
-            switchTab('rekap');
+            showSuccessModal(nama, isUpdate, skpMissing);
+        }
+
+        /** Menampilkan jendela terima kasih + pemberitahuan data tersimpan */
+        function showSuccessModal(nama, isUpdate, skpMissing) {
+            document.getElementById('success-name').textContent = nama || '';
+            document.getElementById('success-message').textContent = isUpdate
+                ? 'Perubahan data Anda sudah berhasil disimpan. Terima kasih telah memperbarui data Ijazah Terakhir & SKP 2025.'
+                : 'Data Ijazah Terakhir & SKP 2025 Anda sudah berhasil dikirim dan tersimpan. Terima kasih atas partisipasinya.';
+            document.getElementById('success-skp-note').classList.toggle('hidden', !skpMissing);
+            const modal = document.getElementById('success-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSuccessModal() {
+            const modal = document.getElementById('success-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /** Mengubah teks tombol kirim: "Kirim" untuk baru, "Simpan Perubahan" untuk edit */
+        function setSubmitLabel(isEdit) {
+            const el = document.getElementById('submit-btn-text');
+            if (el) el.textContent = isEdit ? 'Simpan Perubahan' : 'Kirim Data Pengumpulan';
         }
 
         /**
@@ -1291,6 +1397,8 @@
         function resetForm() {
             document.getElementById('data-form').reset();
             selectedEmployee = null;
+            editConfirmedFor = null;
+            setSubmitLabel(false);
             document.getElementById('employee-search-input').value = '';
             document.getElementById('selected-employee-card').classList.add('hidden');
 
@@ -1632,15 +1740,19 @@
             const cancelBtn = document.getElementById('confirm-cancel-btn');
             const okBtn = document.getElementById('confirm-ok-btn');
 
-            cancelBtn.addEventListener('click', closeConfirmModal);
-            okBtn.addEventListener('click', () => {
-                if (typeof confirmCallback === 'function') {
-                    confirmCallback();
-                }
+            const cancelAndClose = () => {
+                const cb = cancelCallback;
                 closeConfirmModal();
+                if (typeof cb === 'function') cb();
+            };
+            cancelBtn.addEventListener('click', cancelAndClose);
+            okBtn.addEventListener('click', () => {
+                const cb = confirmCallback;
+                closeConfirmModal();
+                if (typeof cb === 'function') cb();
             });
             modal.addEventListener('click', (e) => {
-                if (e.target === modal) closeConfirmModal();
+                if (e.target === modal) cancelAndClose();
             });
         }
 
@@ -1651,11 +1763,13 @@
          * @param {Function} onConfirm
          * @param {string} variant - 'danger' | 'primary'
          */
-        function openConfirmModal(title, message, onConfirm, variant = 'danger') {
+        function openConfirmModal(title, message, onConfirm, variant = 'danger', opts = {}) {
             document.getElementById('confirm-title').textContent = title;
             document.getElementById('confirm-message').textContent = message;
 
             const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+            cancelCallback = typeof opts.onCancel === 'function' ? opts.onCancel : null;
             const iconWrap = document.getElementById('confirm-icon-wrap');
 
             if (variant === 'primary') {
@@ -1665,6 +1779,9 @@
                 okBtn.className = 'w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-rose-400 text-white font-medium text-sm hover:bg-rose-500 transition shadow-sm cursor-pointer';
                 iconWrap.className = 'flex-shrink-0 w-10 h-10 rounded-full bg-rose-100 text-rose-500 flex items-center justify-center';
             }
+
+            okBtn.textContent = opts.okText || 'Ya, Lanjutkan';
+            cancelBtn.textContent = opts.cancelText || 'Batal';
 
             confirmCallback = onConfirm;
             const modal = document.getElementById('confirm-modal');
@@ -1680,6 +1797,7 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             confirmCallback = null;
+            cancelCallback = null;
         }
 
         /**
